@@ -2,6 +2,7 @@ from importlib.metadata import EntryPoint
 import sys
 
 import pytest
+from compas.geometry import Brep
 from compas.plugins import ExtensionPoint
 from compas.plugins import PluginManager
 
@@ -28,7 +29,7 @@ def test_entry_point_exposes_factory_plugins():
     manager = PluginManager(entry_points_provider=lambda *, group: entry_points)
     occ_modules = {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")}
 
-    assert manager.load_plugins() == 131
+    assert manager.load_plugins() == 133
     assert {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")} == occ_modules
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-factories", "from_box") in manager.registry
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-operations", "from_boolean_union") in manager.registry
@@ -110,3 +111,60 @@ def test_brep_copy_and_transform_plugins():
 
     assert copied.centroid == [1.0, 2.0, 3.0]
     assert brep.centroid == [0.0, 0.0, 0.0]
+
+
+requires_core_operations = pytest.mark.skipif(
+    not hasattr(Brep, "distance_to_brep"),
+    reason="Brep.from_polygon and Brep.distance_to_brep need a later COMPAS release",
+)
+
+
+@requires_core_operations
+@pytest.mark.parametrize("reverse_hole", [False, True])
+def test_brep_from_polygon_with_holes(reverse_hole):
+    from compas.geometry import Brep
+    from compas.geometry import Polygon
+
+    hole = [[1, 1, 0], [2, 1, 0], [2, 2, 0], [1, 2, 0]]
+    if reverse_hole:
+        hole.reverse()
+    brep = Brep.from_polygon(Polygon([[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0]]), [Polygon(hole)])
+
+    assert type(brep) is Brep
+    assert brep.is_valid
+    assert len(brep.faces) == 1
+    assert len(brep.loops) == 2
+    assert brep.area == pytest.approx(15.0)
+
+
+@requires_core_operations
+def test_brep_from_polygon_without_holes():
+    from compas.geometry import Brep
+    from compas.geometry import Polygon
+
+    brep = Brep.from_polygon(Polygon([[0, 0, 0], [1, 0, 0], [0, 1, 0]]))
+
+    assert brep.is_valid
+    assert brep.area == pytest.approx(0.5)
+
+
+@requires_core_operations
+@pytest.mark.parametrize(
+    ("offset", "size", "expected"),
+    [
+        ([3, 0, 0], 1, 2.0),  # apart
+        ([1, 0, 0], 1, 0.0),  # touching faces
+        ([0.5, 0, 0], 1, 0.0),  # intersecting
+        ([0, 0, 0], 0.5, 0.0),  # inside the other solid
+    ],
+)
+def test_brep_distance_to_brep(offset, size, expected):
+    from compas.geometry import Box
+    from compas.geometry import Brep
+    from compas.geometry import Frame
+
+    a = Brep.from_box(Box(1))
+    b = Brep.from_box(Box(size, frame=Frame(offset)))
+
+    assert a.distance_to_brep(b) == pytest.approx(expected, abs=1e-9)
+    assert b.distance_to_brep(a) == pytest.approx(expected, abs=1e-9)
