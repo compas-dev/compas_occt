@@ -1,8 +1,20 @@
-from importlib.metadata import EntryPoint
+from importlib.metadata import distribution
+from math import pi
 import sys
 
 import pytest
+from compas.geometry import Arc
 from compas.geometry import Brep
+from compas.geometry import Circle
+from compas.geometry import Cone
+from compas.geometry import Cylinder
+from compas.geometry import Ellipse
+from compas.geometry import Frame
+from compas.geometry import LineCurve
+from compas.geometry import NurbsCurve
+from compas.geometry import NurbsSurface
+from compas.geometry import Sphere
+from compas.geometry import Torus
 from compas.plugins import ExtensionPoint
 from compas.plugins import PluginManager
 
@@ -20,16 +32,18 @@ INTERSECTION_PLUGIN_NAMES = [
 
 
 def test_entry_point_exposes_factory_plugins():
-    entry_points = [
-        EntryPoint(name="compas_occ_brep", value="compas_occt.plugins.brep", group="compas.plugins"),
-        EntryPoint(name="compas_occ_curves", value="compas_occt.plugins.curves", group="compas.plugins"),
-        EntryPoint(name="compas_occ_intersections", value="compas_occt.plugins.intersections", group="compas.plugins"),
-        EntryPoint(name="compas_occ_surfaces", value="compas_occt.plugins.surfaces", group="compas.plugins"),
-    ]
-    manager = PluginManager(entry_points_provider=lambda *, group: entry_points)
+    entry_points = distribution("compas_occt").entry_points
+    assert {entry.value for entry in entry_points.select(group="compas.plugins")} == {
+        "compas_occt.plugins.brep",
+        "compas_occt.plugins.curves",
+        "compas_occt.plugins.intersections",
+        "compas_occt.plugins.surfaces",
+    }
+    manager = PluginManager(entry_points_provider=entry_points.select)
     occ_modules = {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")}
 
-    assert manager.load_plugins() == 133
+    assert manager.load_plugins() == 140
+    assert {plugin.priority for plugins in manager.registry.values() for plugin in plugins} == {10}
     assert {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")} == occ_modules
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-factories", "from_box") in manager.registry
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-operations", "from_boolean_union") in manager.registry
@@ -62,7 +76,6 @@ def test_intersection_plugin_signature_matches_core_pluggable(name, assert_plugi
 
 def test_brep_plugins_use_stable_wrapper():
     from compas.geometry import Box
-    from compas.geometry import Brep
     from compas.geometry import Tessellation
     from compas.geometry import brep_json_context
 
@@ -95,7 +108,6 @@ def test_brep_plugins_use_stable_wrapper():
 
 def test_brep_copy_and_transform_plugins():
     from compas.geometry import Box
-    from compas.geometry import Brep
     from compas.geometry import Translation
 
     brep = Brep.from_box(Box(1))
@@ -168,3 +180,75 @@ def test_brep_distance_to_brep(offset, size, expected):
 
     assert a.distance_to_brep(b) == pytest.approx(expected, abs=1e-9)
     assert b.distance_to_brep(a) == pytest.approx(expected, abs=1e-9)
+
+
+def test_core_cone_factory_uses_the_frame_origin_as_the_base():
+    frame = Frame([2, 3, 4], [0, 1, 0], [0, 0, 1])
+    cone = Cone(radius=2, height=3, frame=frame)
+
+    brep = Brep.from_cone(cone)
+
+    assert type(brep) is Brep
+    assert brep.is_valid and brep.is_solid
+    assert brep.volume == pytest.approx(cone.volume)
+    assert list(brep.centroid) == pytest.approx(list(frame.point + frame.zaxis * (cone.height / 4)))
+
+
+def test_core_from_curves_builds_planar_faces_for_closed_boundaries():
+    ellipse = Ellipse(3, 2, frame=Frame([0, 0, 2], [1, 0, 0], [0, 1, 0]))
+    brep = Brep.from_curves([Circle(2), ellipse])
+
+    assert brep.is_valid and brep.is_compound
+    assert len(brep.faces) == 2
+    assert brep.area == pytest.approx(10 * pi)
+    with pytest.raises(ValueError, match="closed planar"):
+        Brep.from_curves([LineCurve([0, 0, 0], [1, 0, 0])])
+
+
+@pytest.mark.parametrize("path", [LineCurve([1, 2, 3], [5, 2, 3]), Arc(4, pi / 2, 0)])
+def test_core_pipe_factory_sweeps_the_path_with_optional_caps(path):
+    radius = 0.5
+    open_pipe = Brep.from_pipe(path, radius)
+    solid_pipe = Brep.from_pipe(path, radius, cap_ends=True)
+
+    assert open_pipe.is_valid and open_pipe.is_shell
+    assert solid_pipe.is_valid and solid_pipe.is_solid
+    assert solid_pipe.volume == pytest.approx(pi * radius**2 * path.length, rel=0.005)
+
+
+@pytest.mark.parametrize("start, end", [(0.5, 4.5), (4.5, 0.5), (0.0, 2 * pi), (0.0, 1e-10)])
+def test_core_arc_factory_preserves_radius_length_and_direction(start, end):
+    arc = Arc(2, start, end, frame=Frame([2, 3, 4], [0, 1, 0], [0, 0, 1]))
+
+    curve = NurbsCurve.from_arc(arc)
+    u, v = curve.domain
+
+    assert type(curve) is NurbsCurve
+    assert curve.point_at(u).distance_to_point(arc.point_at(0)) < 1e-12
+    assert curve.point_at(v).distance_to_point(arc.point_at(1)) < 1e-12
+    assert curve.point_at((u + v) / 2).distance_to_point(arc.center) == pytest.approx(arc.radius)
+    assert curve.length == pytest.approx(arc.length, abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    "shape_type, params, factory, offset, periodic_v",
+    [
+        (Cylinder, (2, 4), NurbsSurface.from_cylinder, 2, False),
+        (Sphere, (2,), NurbsSurface.from_sphere, 2, False),
+        (Torus, (3, 1), NurbsSurface.from_torus, 4, True),
+    ],
+)
+def test_core_analytic_surface_factories_preserve_placement(shape_type, params, factory, offset, periodic_v):
+    frame = Frame([2, 3, 4], [0, 1, 0], [0, 0, 1])
+    surface = factory(shape_type(*params, frame=frame))
+
+    assert type(surface) is NurbsSurface
+    assert list(surface.point_at(0, 0)) == pytest.approx(list(frame.point + frame.xaxis * offset))
+    assert surface.is_periodic_u
+    assert surface.is_periodic_v == periodic_v
+    face = surface.to_brep()
+    assert face.is_valid and face.is_surface
+    if shape_type is Cylinder:
+        lower, upper = surface.domain_v
+        assert (lower, upper) == pytest.approx((-2, 2))
+        assert surface.point_at(0, lower).distance_to_point(surface.point_at(0, upper)) == pytest.approx(4)

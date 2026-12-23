@@ -7,7 +7,7 @@ import pytest
 
 
 ROOT = Path(__file__).parents[1]
-CURVE_FACTORY_NAMES = ["from_native", "from_interpolation", "from_parameters", "from_points"]
+CURVE_FACTORY_NAMES = ["from_arc", "from_native", "from_interpolation", "from_parameters", "from_points"]
 CURVE_OPERATION_NAMES = [
     "from_step",
     "curve_points",

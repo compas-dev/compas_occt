@@ -5,6 +5,7 @@ from typing import Any
 from typing import Union
 
 from compas.plugins import plugin
+from compas_occt.plugins import PLUGIN_PRIORITY
 
 if TYPE_CHECKING:
     from compas.geometry import Brep
@@ -22,41 +23,41 @@ def _dispatch(name: str, *args: Any, **kwargs: Any) -> Any:
     return getattr(intersections, name)(*args, **kwargs)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_line_surface(line: "Line", surface: "Surface", tol: float | None = None) -> "IntersectionResult[Point]":
     return _dispatch("intersection_line_surface", line, surface, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_plane_surface(plane: "Plane", surface: "Surface", tol: float | None = None) -> "IntersectionResult[Union[Curve, Line]]":
     return _dispatch("intersection_plane_surface", plane, surface, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_curve_surface(curve: "Curve", surface: "Surface", tol: float | None = None) -> "IntersectionResult[Point]":
     return _dispatch("intersection_curve_surface", curve, surface, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_surface_surface(surface_a: "Surface", surface_b: "Surface", tol: float | None = None) -> "IntersectionResult[Union[Curve, Line]]":
     return _dispatch("intersection_surface_surface", surface_a, surface_b, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_line_brep(line: "Line", brep: "Brep", tol: float | None = None) -> "IntersectionResult[Point]":
     return _dispatch("intersection_line_brep", line, brep, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_plane_brep(plane: "Plane", brep: "Brep", tol: float | None = None) -> "IntersectionResult[Union[Curve, Line]]":
     return _dispatch("intersection_plane_brep", plane, brep, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_curve_brep(curve: "Curve", brep: "Brep", tol: float | None = None) -> "IntersectionResult[Point]":
     return _dispatch("intersection_curve_brep", curve, brep, tol=tol)
 
 
-@plugin(category="intersections", requires=["compas_occt"])
+@plugin(category="intersections", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def intersection_surface_brep(surface: "Surface", brep: "Brep", tol: float | None = None) -> "IntersectionResult[Union[Curve, Line]]":
     return _dispatch("intersection_surface_brep", surface, brep, tol=tol)

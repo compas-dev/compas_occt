@@ -2,6 +2,7 @@ import warnings
 from collections.abc import Iterator
 from collections.abc import Sequence
 from copy import deepcopy
+from math import tau
 from typing import Literal
 from typing import Optional
 from typing import Union
@@ -9,15 +10,21 @@ from typing import cast
 from typing import overload
 
 from compas.data import Data
+from compas.geometry import Cylinder
 from compas.geometry import Frame
 from compas.geometry import Plane
 from compas.geometry import Point
+from compas.geometry import Sphere
+from compas.geometry import Torus
 from compas.geometry import Translation
 from compas.geometry import Vector
 from compas.itertools import flatten
 from compas.typing import PointLike
 from compas_occt import _occt as _surfaces
+from compas_occt.conversions import cylinder_to_occ
 from compas_occt.conversions import point_to_compas
+from compas_occt.conversions import sphere_to_occ
+from compas_occt.conversions import torus_to_occ
 from compas_occt.geometry.curves.nurbs import OCCNurbsCurve
 
 from .surface import OCCSurface
@@ -186,6 +193,14 @@ class OCCNurbsSurface(OCCSurface):
     # ==============================================================================
 
     @classmethod
+    def from_cylinder(cls, cylinder: Cylinder) -> "OCCNurbsSurface":
+        """Convert the bounded lateral surface of a cylinder to NURBS."""
+        surface = _surfaces.geom_cylinder(cylinder_to_occ(cylinder))
+        half_height = 0.5 * cylinder.height
+        face = _surfaces.make_face_surface(surface, domain=(0.0, tau, -half_height, half_height))
+        return cls(_surfaces.face_to_bspline(_surfaces.nurbsconvert(face)))
+
+    @classmethod
     def from_extrusion(cls, curve: OCCNurbsCurve, vector: Vector) -> "OCCNurbsSurface":
         """Construct a NURBS surface from an extrusion of a basis curve.
 
@@ -231,6 +246,18 @@ class OCCNurbsSurface(OCCSurface):
             curves.append(curve4.occ_curve)
         native_surface = _surfaces.nurbssurface_from_fill(curves, style)
         return cls.from_native(native_surface)
+
+    @classmethod
+    def from_sphere(cls, sphere: Sphere) -> "OCCNurbsSurface":
+        """Convert a spherical surface to NURBS."""
+        face = _surfaces.make_face_sphere(sphere_to_occ(sphere))
+        return cls(_surfaces.face_to_bspline(_surfaces.nurbsconvert(face)))
+
+    @classmethod
+    def from_torus(cls, torus: Torus) -> "OCCNurbsSurface":
+        """Convert a toroidal surface to NURBS."""
+        face = _surfaces.make_face_torus(torus_to_occ(torus))
+        return cls(_surfaces.face_to_bspline(_surfaces.nurbsconvert(face)))
 
     @classmethod
     def from_interpolation(cls, points: Sequence[Sequence[PointLike]], precision: float = 1e-3) -> "OCCNurbsSurface":

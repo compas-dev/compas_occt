@@ -10,6 +10,7 @@ from typing import Union
 from typing import cast
 
 from compas.plugins import plugin
+from compas_occt.plugins import PLUGIN_PRIORITY
 
 if TYPE_CHECKING:
     from compas.datastructures import Mesh
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from compas.geometry import BrepLoop
     from compas.geometry import BrepTrim
     from compas.geometry import BrepVertex
+    from compas.geometry import Cone
     from compas.geometry import Curve
     from compas.geometry import Cylinder
     from compas.geometry import Frame
@@ -75,21 +77,21 @@ def _unique(items):
     return unique
 
 
-@plugin(category="brep-interchange", pluggable_name="occ.read", requires=["compas_occt"])
+@plugin(category="brep-interchange", pluggable_name="occ.read", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def read_brep_interchange(data: "BrepInterchangeData") -> object:
     from compas_occt.brep.interchange import read_brep
 
     return read_brep(data)
 
 
-@plugin(category="brep-interchange", pluggable_name="occ.write", requires=["compas_occt"])
+@plugin(category="brep-interchange", pluggable_name="occ.write", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def write_brep_interchange(native: object, *, units: str) -> "BrepInterchangeData":
     from compas_occt.brep.interchange import write_brep
 
     return write_brep(native, units=units)
 
 
-@plugin(category="brep-interchange", pluggable_name="writer_backend", requires=["compas_occt"])
+@plugin(category="brep-interchange", pluggable_name="writer_backend", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_interchange_writer_backend(native: object) -> Optional[str]:
     """Claim native ``compas_occt`` shapes for the OCC interchange writer."""
     from compas_occt._occt import Shape
@@ -97,32 +99,47 @@ def brep_interchange_writer_backend(native: object) -> Optional[str]:
     return "occ" if isinstance(native, Shape) else None
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_box(box: "Box") -> "Brep":
     return _factory("from_box", box)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_brepfaces(faces: Sequence["BrepFace"]) -> "Brep":
     return _factory("from_brepfaces", faces)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_cone(cone: "Cone", *args: Any, **kwargs: Any) -> "Brep":
+    return _factory("from_cone", cone, *args, **kwargs)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_curves(curves: Sequence["Curve"]) -> "Brep":
+    return _factory("from_curves", curves)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_cylinder(cylinder: "Cylinder") -> "Brep":
     return _factory("from_cylinder", cylinder)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_extrusion(curve: "Union[Curve, Polyline]", vector: "Vector", cap_ends: bool = True) -> "Brep":
     return _factory("from_extrusion", curve, vector, cap_ends=cap_ends)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_mesh(mesh: "Mesh") -> "Brep":
     return _factory("from_mesh", mesh)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_pipe(path: "Curve", radius: float, *args: Any, **kwargs: Any) -> "Brep":
+    return _factory("from_pipe", path, radius, *args, **kwargs)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_plane(
     plane: "Plane",
     domain_u: tuple[float, float] = (-1, 1),
@@ -131,17 +148,17 @@ def from_plane(
     return _factory("from_plane", plane, domain_u=domain_u, domain_v=domain_v)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_planes(planes: Sequence["Plane"]) -> "Brep":
     return _factory("from_planes", planes)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_polygons(polygons: Sequence["Polygon"], *args: Any, **kwargs: Any) -> "Brep":
     return _factory("from_polygons", polygons, *args, **kwargs)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_polygon(polygon: "Polygon", holes: Sequence["Polygon"] = ()) -> "Brep":
     from compas.geometry import Brep
     from compas_occt.brep import OCCBrepFace
@@ -152,194 +169,194 @@ def from_polygon(polygon: "Polygon", holes: Sequence["Polygon"] = ()) -> "Brep":
     return Brep(native_brep=face.native_face)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_sphere(sphere: "Sphere") -> "Brep":
     return _factory("from_sphere", sphere)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_sweep(profile: "Union[BrepEdge, BrepFace]", path: "BrepLoop", *args: Any, **kwargs: Any) -> "Brep":
     return _factory("from_sweep", profile, path, *args, **kwargs)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_torus(torus: "Torus") -> "Brep":
     return _factory("from_torus", torus)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_breps(breps: Sequence["Brep"], *args: Any, **kwargs: Any) -> "Brep":
     return _factory("from_breps", [_occ(brep) for brep in breps], *args, **kwargs)
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_loft(curves: Sequence["Curve"]) -> "Brep":
     return _factory("from_loft", _occ_curves(curves))
 
 
-@plugin(category="brep-factories", requires=["compas_occt"])
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_native(native_brep: Any) -> "Brep":
     return _factory("from_native", native_brep)
 
 
-@plugin(category="brep-io", requires=["compas_occt"])
+@plugin(category="brep-io", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_iges(filename: str | PathLike[str]) -> "Brep":
     return _factory("from_iges", filename)
 
 
-@plugin(category="brep-io", requires=["compas_occt"])
+@plugin(category="brep-io", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_step(filename: str | PathLike[str]) -> "Brep":
     return _factory("from_step", filename)
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_boolean_difference(brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
     return _factory("from_boolean_difference", _occ_breps(brep_a), _occ_breps(brep_b))
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_boolean_intersection(brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
     return _factory("from_boolean_intersection", _occ_breps(brep_a), _occ_breps(brep_b))
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_boolean_union(brep_a: "Union[Brep, list[Brep]]", brep_b: "Union[Brep, list[Brep]]") -> "Brep":
     return _factory("from_boolean_union", _occ_breps(brep_a), _occ_breps(brep_b))
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_area(brep: "Brep") -> float:
     return _occ(brep).area
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_aabb(brep: "Brep") -> "Box":
     return _occ(brep).aabb
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_centroid(brep: "Brep") -> "Point":
     return _occ(brep).centroid
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_frame(brep: "Brep") -> "Frame":
     return _occ(brep).frame
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_obb(brep: "Brep") -> "Box":
     return _occ(brep).obb
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_volume(brep: "Brep") -> float:
     return _occ(brep).volume
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_orientation(brep: "Brep") -> Literal[0, 1, 2, 3]:
     return cast(Literal[0, 1, 2, 3], int(_occ(brep).orientation))
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_type(brep: "Brep") -> Literal[0, 1, 2, 3, 4, 5, 6, 7, 8]:
     return cast(Literal[0, 1, 2, 3, 4, 5, 6, 7, 8], int(_occ(brep).type))
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_valid(brep: "Brep") -> bool:
     return _occ(brep).is_valid
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_orientable(brep: "Brep") -> bool:
     raise NotImplementedError("OCC does not compute whether a BRep is orientable.")
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_closed(brep: "Brep") -> bool:
     raise NotImplementedError("OCC does not compute whether a BRep has naked boundaries.")
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_infinite(brep: "Brep") -> bool:
     raise NotImplementedError("OCC does not compute whether a BRep is infinite.")
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_convex(brep: "Brep") -> bool:
     raise NotImplementedError("OCC does not compute whether a BRep is convex.")
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_manifold(brep: "Brep") -> bool:
     raise NotImplementedError("OCC does not compute whether a BRep is manifold.")
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_surface(brep: "Brep") -> bool:
     from compas_occt.occ import FACE
 
     return _occ(brep).type == FACE
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_compound(brep: "Brep") -> bool:
     return _occ(brep).is_compound
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_compoundsolid(brep: "Brep") -> bool:
     return _occ(brep).is_compoundsolid
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_shell(brep: "Brep") -> bool:
     return _occ(brep).is_shell
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_is_solid(brep: "Brep") -> bool:
     return _occ(brep).is_solid
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_vertices(brep: "Brep") -> list["BrepVertex"]:
     return _unique(_occ(brep).vertices)
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_edges(brep: "Brep") -> list["BrepEdge"]:
     return _unique(_occ(brep).edges)
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_trims(brep: "Brep") -> list["BrepTrim"]:
     raise NotImplementedError("OCC does not provide a BRep trim representation.")
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_loops(brep: "Brep") -> list["BrepLoop"]:
     return _unique(_occ(brep).loops)
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_faces(brep: "Brep") -> list["BrepFace"]:
     return _unique(_occ(brep).faces)
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_shells(brep: "Brep") -> list["Brep"]:
     return [_wrap(shell) for shell in _occ(brep).shells]
 
 
-@plugin(category="brep-queries", requires=["compas_occt"])
+@plugin(category="brep-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_solids(brep: "Brep") -> list["Brep"]:
     return [_wrap(solid) for solid in _occ(brep).solids]
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_to_tessellation(
     brep: "Brep",
     *,
@@ -352,14 +369,14 @@ def brep_to_tessellation(
     )
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_distance(brep_a: "Brep", brep_b: "Brep") -> float:
     from compas_occt import _occt
 
     return _occt.distance(_occ(brep_a).native_brep, _occ(brep_b).native_brep)
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_fillet(brep: "Brep", radius: float, exclude: Sequence["BrepEdge"] | None = None) -> "Brep":
     edges = cast(Any, list(exclude)) if exclude is not None else None
     return _wrap(_occ(brep).filleted(radius, exclude=edges))
@@ -371,24 +388,24 @@ def _copy_and_apply(brep, method, *args, **kwargs):
     return _wrap(result)
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_copy(brep: "Brep") -> "Brep":
     return _wrap(_occ(brep).copy())
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_transform(brep: "Brep", transformation: "Transformation") -> None:
     transformed = _occ(brep)
     transformed.transform(transformation)
     brep._native_brep = transformed.native_brep
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_fix(brep: "Brep") -> "Brep":
     return _copy_and_apply(brep, "fix")
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_flip(brep: "Brep") -> "Brep":
     from compas_occt import _occt
     from compas_occt.brep._element_attributes import _attach_element_attributes
@@ -403,17 +420,17 @@ def brep_flip(brep: "Brep") -> "Brep":
     return _wrap(result)
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_heal(brep: "Brep") -> "Brep":
     return _copy_and_apply(brep, "heal")
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_make_solid(brep: "Brep") -> "Brep":
     return _copy_and_apply(brep, "make_solid")
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_overlap(
     brep_a: "Brep",
     brep_b: "Brep",
@@ -434,37 +451,37 @@ def brep_overlap(
     )
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_sew(brep: "Brep") -> "Brep":
     return _copy_and_apply(brep, "sew")
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_slice(brep: "Brep", plane: "Union[Plane, Frame]") -> "Union[Brep, None]":
     result = _occ(brep).slice(cast("Plane", plane))
     return _wrap(result) if result else None
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_split(brep: "Brep", cutter: "Brep") -> list["Brep"]:
     return [_wrap(result) for result in _occ(brep).split(_occ(cutter))]
 
 
-@plugin(category="brep-operations", requires=["compas_occt"])
+@plugin(category="brep-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_trimmed(brep: "Brep", plane: "Union[Plane, Frame]") -> "Brep":
     return _wrap(_occ(brep).trimmed(cast("Plane", plane)))
 
 
-@plugin(category="brep-io", requires=["compas_occt"])
+@plugin(category="brep-io", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_to_iges(brep: "Brep", filepath: str | PathLike[str]) -> bool:
     return _occ(brep).to_iges(filepath)
 
 
-@plugin(category="brep-io", requires=["compas_occt"])
+@plugin(category="brep-io", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_to_step(brep: "Brep", filepath: str | PathLike[str]) -> None:
     _occ(brep).to_step(filepath)
 
 
-@plugin(category="brep-io", requires=["compas_occt"])
+@plugin(category="brep-io", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def brep_to_stl(brep: "Brep", filepath: str | PathLike[str]) -> bool:
     return _occ(brep).to_stl(filepath)
