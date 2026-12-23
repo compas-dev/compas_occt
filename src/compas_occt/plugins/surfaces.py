@@ -19,12 +19,15 @@ from compas_occt.plugins import PLUGIN_PRIORITY
 if TYPE_CHECKING:
     from compas.geometry import Brep
     from compas.geometry import Curve
+    from compas.geometry import Cylinder
     from compas.geometry import Frame
     from compas.geometry import Line
     from compas.geometry import NurbsCurve
     from compas.geometry import NurbsSurface
     from compas.geometry import Plane
     from compas.geometry import Point
+    from compas.geometry import Sphere
+    from compas.geometry import Torus
     from compas.geometry import Vector
 
 
@@ -67,6 +70,11 @@ def _occ_curve(curve):
     if isinstance(curve, OCCNurbsCurve):
         return curve
     return OCCNurbsCurve.from_native(curve.native_curve)
+
+
+@plugin(category="nurbssurface-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_cylinder(cylinder: "Cylinder") -> "NurbsSurface":
+    return _new("from_cylinder", cylinder)
 
 
 @plugin(category="nurbssurface-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
@@ -149,6 +157,16 @@ def from_step(filepath: FilePath) -> "NurbsSurface":
     if not brep.faces:
         raise ValueError("The STEP file does not contain a surface.")
     return _wrap(brep.faces[0].nurbssurface)
+
+
+@plugin(category="nurbssurface-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_sphere(sphere: "Sphere") -> "NurbsSurface":
+    return _new("from_sphere", sphere)
+
+
+@plugin(category="nurbssurface-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_torus(torus: "Torus") -> "NurbsSurface":
+    return _new("from_torus", torus)
 
 
 @plugin(category="nurbssurface-queries", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
@@ -254,10 +272,10 @@ def surface_transform(surface: "NurbsSurface", transformation: TransformationTyp
 @plugin(category="nurbssurface-operations", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def surface_to_brep(surface: "NurbsSurface") -> "Brep":
     from compas.geometry import Brep
-    from compas_occt.brep import OCCBrep
+    from compas_occt.brep import OCCBrepFace
 
-    brep = OCCBrep.from_surface(_occ(surface))
-    return Brep(native_brep=brep.native_brep)
+    face = OCCBrepFace.from_surface(_occ(surface))
+    return Brep(native_brep=face.occ_face)
 
 
 @plugin(category="nurbssurface-io", requires=["compas_occt"], priority=PLUGIN_PRIORITY)

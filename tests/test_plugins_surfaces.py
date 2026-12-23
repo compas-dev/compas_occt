@@ -12,11 +12,14 @@ from compas_occt.geometry import OCCNurbsSurface
 
 ROOT = Path(__file__).parents[1]
 SURFACE_FACTORY_NAMES = [
+    "from_cylinder",
     "from_interpolation",
     "from_native",
     "from_parameters",
     "from_plane",
     "from_points",
+    "from_sphere",
+    "from_torus",
 ]
 SURFACE_OPERATION_NAMES = [
     "from_extrusion",
