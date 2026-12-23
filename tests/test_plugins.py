@@ -1,4 +1,4 @@
-from importlib.metadata import EntryPoint
+from importlib.metadata import distribution
 import sys
 
 import pytest
@@ -20,16 +20,18 @@ INTERSECTION_PLUGIN_NAMES = [
 
 
 def test_entry_point_exposes_factory_plugins():
-    entry_points = [
-        EntryPoint(name="compas_occ_brep", value="compas_occt.plugins.brep", group="compas.plugins"),
-        EntryPoint(name="compas_occ_curves", value="compas_occt.plugins.curves", group="compas.plugins"),
-        EntryPoint(name="compas_occ_intersections", value="compas_occt.plugins.intersections", group="compas.plugins"),
-        EntryPoint(name="compas_occ_surfaces", value="compas_occt.plugins.surfaces", group="compas.plugins"),
-    ]
-    manager = PluginManager(entry_points_provider=lambda *, group: entry_points)
+    entry_points = distribution("compas_occt").entry_points
+    assert {entry.value for entry in entry_points.select(group="compas.plugins")} == {
+        "compas_occt.plugins.brep",
+        "compas_occt.plugins.curves",
+        "compas_occt.plugins.intersections",
+        "compas_occt.plugins.surfaces",
+    }
+    manager = PluginManager(entry_points_provider=entry_points.select)
     occ_modules = {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")}
 
     assert manager.load_plugins() == 133
+    assert {plugin.priority for plugins in manager.registry.values() for plugin in plugins} == {10}
     assert {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")} == occ_modules
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-factories", "from_box") in manager.registry
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-operations", "from_boolean_union") in manager.registry
