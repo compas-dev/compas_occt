@@ -23,7 +23,7 @@ def test_registered_brep_plugin_signatures_match_core_contracts(assert_plugin_si
         if callable(function) and hasattr(function, "__plugin_spec__") and function.__plugin_spec__.extension_point.category != "brep-interchange"
     }
 
-    assert len(registered) == 63
+    assert len(registered) == 66
     for name, function in registered.items():
         if name in NEXT_COMPAS_RELEASE and not hasattr(core_brep, name):
             continue

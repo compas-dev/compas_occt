@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from compas.geometry import BrepLoop
     from compas.geometry import BrepTrim
     from compas.geometry import BrepVertex
+    from compas.geometry import Cone
     from compas.geometry import Curve
     from compas.geometry import Cylinder
     from compas.geometry import Frame
@@ -109,6 +110,16 @@ def from_brepfaces(faces: Sequence["BrepFace"]) -> "Brep":
 
 
 @plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_cone(cone: "Cone", *args: Any, **kwargs: Any) -> "Brep":
+    return _factory("from_cone", cone, *args, **kwargs)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_curves(curves: Sequence["Curve"]) -> "Brep":
+    return _factory("from_curves", curves)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_cylinder(cylinder: "Cylinder") -> "Brep":
     return _factory("from_cylinder", cylinder)
 
@@ -121,6 +132,11 @@ def from_extrusion(curve: "Union[Curve, Polyline]", vector: "Vector", cap_ends: 
 @plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
 def from_mesh(mesh: "Mesh") -> "Brep":
     return _factory("from_mesh", mesh)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_pipe(path: "Curve", radius: float, *args: Any, **kwargs: Any) -> "Brep":
+    return _factory("from_pipe", path, radius, *args, **kwargs)
 
 
 @plugin(category="brep-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)

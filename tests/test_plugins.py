@@ -5,7 +5,11 @@ import sys
 import pytest
 from compas.geometry import Arc
 from compas.geometry import Brep
+from compas.geometry import Circle
+from compas.geometry import Cone
+from compas.geometry import Ellipse
 from compas.geometry import Frame
+from compas.geometry import LineCurve
 from compas.geometry import NurbsCurve
 from compas.plugins import ExtensionPoint
 from compas.plugins import PluginManager
@@ -34,7 +38,7 @@ def test_entry_point_exposes_factory_plugins():
     manager = PluginManager(entry_points_provider=entry_points.select)
     occ_modules = {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")}
 
-    assert manager.load_plugins() == 134
+    assert manager.load_plugins() == 137
     assert {plugin.priority for plugins in manager.registry.values() for plugin in plugins} == {10}
     assert {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")} == occ_modules
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-factories", "from_box") in manager.registry
@@ -68,7 +72,6 @@ def test_intersection_plugin_signature_matches_core_pluggable(name, assert_plugi
 
 def test_brep_plugins_use_stable_wrapper():
     from compas.geometry import Box
-    from compas.geometry import Brep
     from compas.geometry import Tessellation
     from compas.geometry import brep_json_context
 
@@ -101,7 +104,6 @@ def test_brep_plugins_use_stable_wrapper():
 
 def test_brep_copy_and_transform_plugins():
     from compas.geometry import Box
-    from compas.geometry import Brep
     from compas.geometry import Translation
 
     brep = Brep.from_box(Box(1))
@@ -174,6 +176,40 @@ def test_brep_distance_to_brep(offset, size, expected):
 
     assert a.distance_to_brep(b) == pytest.approx(expected, abs=1e-9)
     assert b.distance_to_brep(a) == pytest.approx(expected, abs=1e-9)
+
+
+def test_core_cone_factory_uses_the_frame_origin_as_the_base():
+    frame = Frame([2, 3, 4], [0, 1, 0], [0, 0, 1])
+    cone = Cone(radius=2, height=3, frame=frame)
+
+    brep = Brep.from_cone(cone)
+
+    assert type(brep) is Brep
+    assert brep.is_valid and brep.is_solid
+    assert brep.volume == pytest.approx(cone.volume)
+    assert list(brep.centroid) == pytest.approx(list(frame.point + frame.zaxis * (cone.height / 4)))
+
+
+def test_core_from_curves_builds_planar_faces_for_closed_boundaries():
+    ellipse = Ellipse(3, 2, frame=Frame([0, 0, 2], [1, 0, 0], [0, 1, 0]))
+    brep = Brep.from_curves([Circle(2), ellipse])
+
+    assert brep.is_valid and brep.is_compound
+    assert len(brep.faces) == 2
+    assert brep.area == pytest.approx(10 * pi)
+    with pytest.raises(ValueError, match="closed planar"):
+        Brep.from_curves([LineCurve([0, 0, 0], [1, 0, 0])])
+
+
+@pytest.mark.parametrize("path", [LineCurve([1, 2, 3], [5, 2, 3]), Arc(4, pi / 2, 0)])
+def test_core_pipe_factory_sweeps_the_path_with_optional_caps(path):
+    radius = 0.5
+    open_pipe = Brep.from_pipe(path, radius)
+    solid_pipe = Brep.from_pipe(path, radius, cap_ends=True)
+
+    assert open_pipe.is_valid and open_pipe.is_shell
+    assert solid_pipe.is_valid and solid_pipe.is_solid
+    assert solid_pipe.volume == pytest.approx(pi * radius**2 * path.length, rel=0.005)
 
 
 @pytest.mark.parametrize("start, end", [(0.5, 4.5), (4.5, 0.5), (0.0, 2 * pi), (0.0, 1e-10)])

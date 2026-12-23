@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from math import isfinite
 from math import radians
 from os import PathLike
@@ -10,10 +11,15 @@ import compas.datastructures
 import compas.geometry
 from compas.data import Data
 from compas.datastructures import Mesh
+from compas.geometry import Arc
+from compas.geometry import Bezier
 from compas.geometry import Box
 from compas.geometry import BrepVertex
+from compas.geometry import Circle
 from compas.geometry import Curve
+from compas.geometry import Ellipse
 from compas.geometry import Frame
+from compas.geometry import LineCurve
 from compas.geometry import Plane
 from compas.geometry import Point
 from compas.geometry import Polygon
@@ -28,6 +34,7 @@ from compas_occt import _occt as _io
 from compas_occt import _occt as _meshing
 from compas_occt.conversions import aabb_to_compas
 from compas_occt.conversions import compas_transformation_to_trsf
+from compas_occt.conversions import ellipse_to_occ
 from compas_occt.conversions import frame_to_occ_ax2
 from compas_occt.conversions import location_to_compas
 from compas_occt.conversions import ngon_to_face
@@ -37,6 +44,7 @@ from compas_occt.conversions import quad_to_face
 from compas_occt.conversions import triangle_to_face
 from compas_occt.conversions import vector_to_occ
 from compas_occt.geometry import OCCCurve
+from compas_occt.geometry import OCCNurbsCurve
 from compas_occt.geometry import OCCNurbsSurface
 from compas_occt.geometry import OCCSurface
 from compas_occt.occ import COMPOUND
@@ -167,6 +175,20 @@ def _planar_face_from_wire(wire):
         return _brep.make_face_wire(wire)
     except RuntimeError as error:
         raise ValueError("Capped extrusions require a closed planar profile.") from error
+
+
+def _edge_from_curve(curve: Curve) -> _brep.Shape:
+    if isinstance(curve, LineCurve):
+        return _brep.make_edge_point_point(list(curve.start), list(curve.end))
+    if isinstance(curve, Circle):
+        return OCCBrepEdge.from_circle(curve).occ_edge
+    if isinstance(curve, Ellipse):
+        return _brep.curve_to_edge(_brep.geom_ellipse(ellipse_to_occ(curve)))
+    if isinstance(curve, Arc):
+        curve = OCCNurbsCurve.from_arc(curve)
+    if isinstance(curve, Bezier):
+        curve = OCCNurbsCurve.from_points(curve.points, degree=curve.degree)
+    return OCCBrepEdge.from_curve(curve).occ_edge
 
 
 class OCCBrep(Data):
@@ -887,25 +909,27 @@ class OCCBrep(Data):
         OCCBrep
 
         """
-        raise NotImplementedError
+        shape = _brep.make_cone(frame_to_occ_ax2(cone.frame), cone.radius, 0.0, cone.height)
+        return cls.from_native(shape)
 
     @classmethod
-    def from_curves(cls, curves: list[compas.geometry.NurbsCurve]) -> "OCCBrep":
-        """
-        Construct a BRep from a set of curves.
-
-        Parameters
-        ----------
-        curves
-            The input curves.
-
-        Returns
-        -------
-        OCCBrep
-            The resulting BRep.
-
-        """
-        raise NotImplementedError
+    def from_curves(cls, curves: Sequence[Curve | Polyline]) -> "OCCBrep":
+        """Build one planar face per closed curve and group multiple faces in a compound."""
+        if not curves:
+            raise ValueError("At least one closed planar curve is required.")
+        faces = []
+        for curve in curves:
+            wire = OCCBrepLoop.from_polyline(curve).occ_wire if isinstance(curve, Polyline) else _brep.make_wire([_edge_from_curve(curve)])
+            if not _brep.is_closed(wire):
+                raise ValueError("Each curve must form a closed planar boundary.")
+            try:
+                face = _brep.make_face_wire(wire)
+            except RuntimeError as error:
+                raise ValueError("Each curve must form a closed planar boundary.") from error
+            if not _brep.is_valid(face):
+                raise ValueError("Each curve must bound a valid planar face.")
+            faces.append(face)
+        return cls.from_native(faces[0] if len(faces) == 1 else _brep.compound_from_shapes(faces))
 
     @classmethod
     def from_cylinder(cls, cylinder: compas.geometry.Cylinder) -> "OCCBrep":
@@ -1095,9 +1119,22 @@ class OCCBrep(Data):
             brep.make_solid()
         return brep
 
-    # @classmethod
-    # def from_pipe(cls) -> "OCCBrep":
-    #     pass
+    @classmethod
+    def from_pipe(cls, path: Curve, radius: float, cap_ends: bool = False) -> "OCCBrep":
+        """Sweep a circular profile along a smooth curve, optionally producing a solid."""
+        edge = _edge_from_curve(path)
+        spine = _brep.make_wire([edge])
+        curve = OCCCurve.from_native(_brep.edge_to_nurbscurve(edge))
+        start = curve.domain[0]
+        frame = Frame.from_plane(Plane(curve.point_at(start), curve.tangent_at(start)))
+        circle = OCCBrepEdge.from_circle(Circle(radius, frame=frame))
+        profile = _brep.make_wire([circle.occ_edge])
+        if cap_ends:
+            profile = _brep.make_face_wire(profile)
+        shape = _brep.make_pipe(spine, profile)
+        if not _brep.is_valid(shape):
+            raise BrepError("The pipe sweep did not produce a valid Brep.")
+        return cls.from_native(shape)
 
     @classmethod
     def from_plane(
