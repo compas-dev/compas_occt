@@ -3,9 +3,10 @@
 Fast [OpenCASCADE (OCCT 8)](https://github.com/Open-Cascade-SAS/OCCT) geometry for COMPAS —
 NURBS curves and surfaces, Breps, booleans, and STEP/IGES/STL/BREP I/O.
 
-It's a drop-in replacement for [`compas_occ`](https://github.com/compas-dev/compas_occ) with the
-same API, but links OCCT directly through one compiled [nanobind](https://github.com/wjakob/nanobind)
-module instead of depending on `pythonocc-core`.
+It provides an alternative backend for applications that use `compas.geometry` with
+[`compas_occ`](https://github.com/compas-dev/compas_occ). One compiled
+[`nanobind`](https://github.com/wjakob/nanobind) module links OCCT directly, so installation
+requires no `pythonocc-core`.
 
 Built for **COMPAS 3** (`compas>=3,<4`) and **Python 3.12+**. Wheels are published for Linux,
 macOS (Intel and Apple Silicon) and Windows.
@@ -16,9 +17,20 @@ macOS (Intel and Apple Silicon) and Windows.
 pip install compas_occt
 ```
 
-`compas_occt` registers its COMPAS plugins through the `compas.plugins` entry points, so the core
-COMPAS types (`Brep`, `NurbsCurve`, `NurbsSurface`, intersections) use OCCT as soon as it is
-installed. Install either `compas_occt` or `compas_occ`, not both: they provide the same plugins.
+`compas_occt` registers its Brep, curve, surface and intersection plugins through the
+`compas.plugins` entry-point group. Use one OCC backend per environment so COMPAS dispatches
+geometry operations consistently.
+
+## Compatibility with compas_occ
+
+- Applications using core factories, such as `Brep.from_box` and `NurbsCurve.from_points`,
+  can switch backends through their environment dependencies.
+- Code importing `compas_occ` or using `OCC.Core` handles requires migration. The native
+  handles exposed by `compas_occt` are nanobind objects. Use shared COMPAS geometry JSON or
+  STEP to exchange supported geometry between backends. JSON containing concrete
+  `compas_occ` class names still resolves those classes from the original package.
+- Some COMPAS 3 hooks remain unimplemented by both backends. These include Brep containment,
+  contours, planar hole capping, removal of unused topology and NURBS curve OBJ export.
 
 ## Usage
 
