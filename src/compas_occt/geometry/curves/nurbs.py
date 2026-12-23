@@ -1,4 +1,7 @@
 from copy import deepcopy
+from math import ceil
+from math import cos
+from math import pi
 from math import sqrt
 from typing import Optional
 from typing import Self
@@ -192,9 +195,25 @@ class OCCNurbsCurve(OCCCurve):
     # ==============================================================================
 
     @classmethod
-    def from_arc(cls, arc: Arc, degree: int, pointcount: Optional[int] = None) -> "OCCNurbsCurve":
-        """Construct a NURBS curve from an arc."""
-        raise NotImplementedError
+    def from_arc(cls, arc: Arc) -> "OCCNurbsCurve":
+        """Convert a circular arc to an exact NURBS curve."""
+        sweep = arc.angle
+        if sweep == 0:
+            raise ValueError("An arc with zero sweep cannot be converted to a NURBS curve.")
+
+        # Each span is a rational quadratic with its middle pole at the
+        # intersection of the endpoint tangents.
+        spans = ceil(abs(sweep) / (pi / 2))
+        weight = cos(sweep / (2 * spans))
+        points = [arc.point_at(0.0)]
+        weights = [1.0]
+        for span in range(spans):
+            midpoint = arc.point_at((span + 0.5) / spans)
+            points.extend([arc.center + (midpoint - arc.center) / weight, arc.point_at((span + 1) / spans)])
+            weights.extend([weight, 1.0])
+        knots = [i / spans for i in range(spans + 1)]
+        multiplicities = [3] + [2] * (spans - 1) + [3]
+        return cls.from_parameters(points, weights, knots, multiplicities, degree=2)
 
     @classmethod
     def from_circle(cls, circle: Circle) -> "OCCNurbsCurve":

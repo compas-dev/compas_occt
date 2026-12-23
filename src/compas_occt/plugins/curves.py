@@ -14,6 +14,7 @@ from compas.typing import PointLike
 from compas_occt.plugins import PLUGIN_PRIORITY
 
 if TYPE_CHECKING:
+    from compas.geometry import Arc
     from compas.geometry import NurbsCurve
     from compas.geometry import Point
     from compas.geometry import Vector
@@ -42,6 +43,11 @@ def _new(method, *args, **kwargs):
     from compas_occt.geometry import OCCNurbsCurve
 
     return _wrap(getattr(OCCNurbsCurve, method)(*args, **kwargs))
+
+
+@plugin(category="nurbscurve-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)
+def from_arc(arc: "Arc") -> "NurbsCurve":
+    return _new("from_arc", arc)
 
 
 @plugin(category="nurbscurve-factories", requires=["compas_occt"], priority=PLUGIN_PRIORITY)

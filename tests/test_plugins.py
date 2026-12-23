@@ -1,8 +1,12 @@
 from importlib.metadata import distribution
+from math import pi
 import sys
 
 import pytest
+from compas.geometry import Arc
 from compas.geometry import Brep
+from compas.geometry import Frame
+from compas.geometry import NurbsCurve
 from compas.plugins import ExtensionPoint
 from compas.plugins import PluginManager
 
@@ -30,7 +34,7 @@ def test_entry_point_exposes_factory_plugins():
     manager = PluginManager(entry_points_provider=entry_points.select)
     occ_modules = {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")}
 
-    assert manager.load_plugins() == 133
+    assert manager.load_plugins() == 134
     assert {plugin.priority for plugins in manager.registry.values() for plugin in plugins} == {10}
     assert {name for name in sys.modules if name == "OCC" or name.startswith("OCC.")} == occ_modules
     assert ExtensionPoint("https://plugins.compas.dev/", "brep-factories", "from_box") in manager.registry
@@ -170,3 +174,17 @@ def test_brep_distance_to_brep(offset, size, expected):
 
     assert a.distance_to_brep(b) == pytest.approx(expected, abs=1e-9)
     assert b.distance_to_brep(a) == pytest.approx(expected, abs=1e-9)
+
+
+@pytest.mark.parametrize("start, end", [(0.5, 4.5), (4.5, 0.5), (0.0, 2 * pi), (0.0, 1e-10)])
+def test_core_arc_factory_preserves_radius_length_and_direction(start, end):
+    arc = Arc(2, start, end, frame=Frame([2, 3, 4], [0, 1, 0], [0, 0, 1]))
+
+    curve = NurbsCurve.from_arc(arc)
+    u, v = curve.domain
+
+    assert type(curve) is NurbsCurve
+    assert curve.point_at(u).distance_to_point(arc.point_at(0)) < 1e-12
+    assert curve.point_at(v).distance_to_point(arc.point_at(1)) < 1e-12
+    assert curve.point_at((u + v) / 2).distance_to_point(arc.center) == pytest.approx(arc.radius)
+    assert curve.length == pytest.approx(arc.length, abs=1e-12)
