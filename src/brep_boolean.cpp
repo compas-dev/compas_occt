@@ -1,4 +1,4 @@
-// brep_boolean.cpp - boolean / section / split / fillet / offset / overlap free functions.
+// brep_boolean.cpp - boolean / section / split / fillet / offset / overlap / distance free functions.
 // On failure (IsDone() == false) these throw std::runtime_error; the Python layer translates
 // that into BrepBooleanError / BrepFilletError to match compas_occ.
 #include "compas.h"
@@ -21,6 +21,7 @@
 #include <BRepFilletAPI_MakeFillet.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
+#include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepExtrema_ShapeProximity.hxx>
 #include <NCollection_DataMap.hxx>
 #include <TColStd_PackedMapOfInteger.hxx>
@@ -152,6 +153,14 @@ static std::pair<std::vector<Shape>, std::vector<Shape>> overlap(
     return {faces1, faces2};
 }
 
+// Minimum distance between two shapes. It is zero when they touch or intersect, and when one
+// lies inside a solid of the other.
+static double distance(const Shape& a, const Shape& b) {
+    BRepExtrema_DistShapeShape query(a.shape, b.shape);
+    if (!query.IsDone()) throw std::runtime_error("The distance between the shapes could not be computed.");
+    return query.Value();
+}
+
 // ---------------------------------------------------------------------------
 // intersections with the boundary of a shape
 // ---------------------------------------------------------------------------
@@ -207,6 +216,7 @@ void register_boolean(nb::module_& m) {
     m.def("fillet", &fillet, gil());
     m.def("offset", &offset, gil());
     m.def("overlap", &overlap, gil());
+    m.def("distance", &distance, "a"_a, "b"_a, gil());
     m.def("brep_intersections_with_line", &brep_intersections_with_line, "shape"_a, "location"_a, "direction"_a, "tol"_a, gil());
     m.def("brep_intersections_with_curve", &brep_intersections_with_curve, "shape"_a, "curve"_a, "tol"_a, gil());
     m.def("section_with_plane", &section_with_plane, "shape"_a, "plane"_a, "fuzzy"_a, gil());

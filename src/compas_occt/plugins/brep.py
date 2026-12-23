@@ -142,6 +142,17 @@ def from_polygons(polygons: Sequence["Polygon"], *args: Any, **kwargs: Any) -> "
 
 
 @plugin(category="brep-factories", requires=["compas_occt"])
+def from_polygon(polygon: "Polygon", holes: Sequence["Polygon"] = ()) -> "Brep":
+    from compas.geometry import Brep
+    from compas_occt.brep import OCCBrepFace
+    from compas_occt.brep import OCCBrepLoop
+
+    # The face gives the holes the orientation of inner boundaries, whatever their input orientation.
+    face = OCCBrepFace.from_polygon(polygon, holes=[OCCBrepLoop.from_polygon(hole) for hole in holes])
+    return Brep(native_brep=face.native_face)
+
+
+@plugin(category="brep-factories", requires=["compas_occt"])
 def from_sphere(sphere: "Sphere") -> "Brep":
     return _factory("from_sphere", sphere)
 
@@ -339,6 +350,13 @@ def brep_to_tessellation(
         linear_deflection=linear_deflection,
         angular_deflection=angular_deflection,
     )
+
+
+@plugin(category="brep-operations", requires=["compas_occt"])
+def brep_distance(brep_a: "Brep", brep_b: "Brep") -> float:
+    from compas_occt import _occt
+
+    return _occt.distance(_occ(brep_a).native_brep, _occ(brep_b).native_brep)
 
 
 @plugin(category="brep-operations", requires=["compas_occt"])

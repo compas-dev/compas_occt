@@ -12,6 +12,8 @@ from compas_occt.plugins import brep as occ_brep
 
 
 ROOT = Path(__file__).parents[1]
+# Pluggables of the next COMPAS release, which the plugins already implement.
+NEXT_COMPAS_RELEASE = {"from_polygon", "brep_distance"}
 
 
 def test_registered_brep_plugin_signatures_match_core_contracts(assert_plugin_signature):
@@ -21,8 +23,10 @@ def test_registered_brep_plugin_signatures_match_core_contracts(assert_plugin_si
         if callable(function) and hasattr(function, "__plugin_spec__") and function.__plugin_spec__.extension_point.category != "brep-interchange"
     }
 
-    assert len(registered) == 61
+    assert len(registered) == 63
     for name, function in registered.items():
+        if name in NEXT_COMPAS_RELEASE and not hasattr(core_brep, name):
+            continue
         assert_plugin_signature(function, getattr(core_brep, name))
 
 
