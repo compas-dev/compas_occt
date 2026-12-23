@@ -5511,8 +5511,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">¤</a></h3>
 <ul>
 <li>Added the providers of the core <code>Brep.from_polygon</code>, a planar face with holes, and <code>Brep.distance_to_brep</code>, which need the next COMPAS release. The distance comes from a new <code>distance</code> binding of <code>BRepExtrema_DistShapeShape</code>.</li>
+<li>Added COMPAS plugins for Breps from cones, closed planar curves and pipe sweeps, NURBS
+  curves from arcs, and NURBS surfaces from cylinders, spheres and tori.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">¤</a></h3>
+<ul>
+<li>Convert NURBS surfaces to single-face Breps through the COMPAS surface plugin.</li>
+<li>Register COMPAS plugins at priority 10 so they take precedence over default-priority implementations.</li>
+</ul>
 <h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">¤</a></h3>
 <h2 id="020-2026-12-10">[0.2.0] 2026-12-10<a class="headerlink" href="#020-2026-12-10" title="Permanent link">¤</a></h2>
 <h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">¤</a></h3>

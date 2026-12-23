@@ -2990,6 +2990,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#compas_occt.brep.OCCBrep.from_pipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_pipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#compas_occt.brep.OCCBrep.from_plane" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4191,6 +4202,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#compas_occt.brep.OCCBrep.from_pipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_pipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#compas_occt.brep.OCCBrep.from_plane" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4883,6 +4905,12 @@
       <li class="doc doc-backlink">
             <span class="doc doc-backlink-crumb last">
       <a href="#compas_occt.brep.OCCBrep.from_native"><code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_native</a>
+  </span>
+
+      </li>
+      <li class="doc doc-backlink">
+            <span class="doc doc-backlink-crumb last">
+      <a href="#compas_occt.brep.OCCBrep.from_pipe"><code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_pipe</a>
   </span>
 
       </li>
@@ -6620,37 +6648,12 @@ not polygonal.</p>
   </span>
 
 <a href="#compas_occt.brep.OCCBrep.from_curves" class="headerlink" title="Permanent link">¤</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_curves</span><span class="p">(</span><span class="n">curves</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="compas.geometry.NurbsCurve" href="https://compas.dev/compas/latest/reference/compas.geometry/#compas.geometry.NurbsCurve">NurbsCurve</a></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            OCCBrep (compas_occt.brep.brep.OCCBrep)" href="#compas_occt.brep.OCCBrep">OCCBrep</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_curves</span><span class="p">(</span><span class="n">curves</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="collections.abc.Sequence" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence">Sequence</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="compas.geometry.Curve" href="https://compas.dev/compas/latest/reference/compas.geometry/#compas.geometry.Curve">Curve</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-external" title="compas.geometry.Polyline" href="https://compas.dev/compas/latest/reference/compas.geometry/#compas.geometry.Polyline">Polyline</a></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            OCCBrep (compas_occt.brep.brep.OCCBrep)" href="#compas_occt.brep.OCCBrep">OCCBrep</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Construct a BRep from a set of curves.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-            <b><code>curves</code></b>
-              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a>[<a class="autorefs autorefs-external" title="compas.geometry.NurbsCurve" href="https://compas.dev/compas/latest/reference/compas.geometry/#compas.geometry.NurbsCurve">NurbsCurve</a>]</code>)
-          –
-          <div class="doc-md-description">
-            <p>The input curves.</p>
-          </div>
-        </li>
-    </ul>
-
-
-<p><span class="doc-section-title">Returns:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-internal" title="            OCCBrep (compas_occt.brep.brep.OCCBrep)" href="#compas_occt.brep.OCCBrep">OCCBrep</a></code>
-          –
-          <div class="doc-md-description">
-            <p>The resulting BRep.</p>
-          </div>
-        </li>
-    </ul>
+        <p>Build one planar face per closed curve and group multiple faces in a compound.</p>
 
           
 
@@ -7097,6 +7100,31 @@ The extrusion has the same height as the length vector.</p>
           </div>
         </li>
     </ul>
+
+          
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="compas_occt.brep.OCCBrep.from_pipe" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">from_pipe</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#compas_occt.brep.OCCBrep.from_pipe" class="headerlink" title="Permanent link">¤</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_pipe</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="compas.geometry.Curve" href="https://compas.dev/compas/latest/reference/compas.geometry/#compas.geometry.Curve">Curve</a></span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span><span class="p">,</span> <span class="n">cap_ends</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            OCCBrep (compas_occt.brep.brep.OCCBrep)" href="#compas_occt.brep.OCCBrep">OCCBrep</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Sweep a circular profile along a smooth curve, optionally producing a solid.</p>
 
           
 
