@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Iterable
 from typing import Optional
 
+from compas.colors import Color
 from compas_occt import _occt
 
 from ._geometry import FileGeometry
@@ -24,6 +25,29 @@ class STEPDocument:
     """
 
     geometries: list[FileGeometry]
+
+
+@dataclass(frozen=True)
+class STEPItem:
+    """Geometry and optional presentation metadata for one STEP root.
+
+    Parameters
+    ----------
+    geometry
+        The geometry backed by a native OCCT shape.
+    name
+        The product name of this root.
+    color
+        The surface color. STEP uses the RGB channels.
+    layer
+        The presentation layer of this root.
+
+    """
+
+    geometry: FileGeometry
+    name: Optional[str] = None
+    color: Optional[Color] = None
+    layer: Optional[str] = None
 
 
 class STEPReader:
@@ -116,3 +140,55 @@ def write_step(
     """Write multiple geometries to a STEP file."""
     document = STEPDocument(list(geometries))
     STEPWriter(target).write(document, unit, author, name, description, organization)
+
+
+def write_step_items(
+    target: FilePath,
+    items: Iterable[STEPItem],
+    *,
+    unit: str = "MM",
+    schema: str = "AP214IS",
+    author: Optional[str] = None,
+    name: Optional[str] = None,
+    description: Optional[str] = None,
+    organization: Optional[str] = None,
+) -> None:
+    """Write STEP roots with individual names, surface colors, and layers.
+
+    Parameters
+    ----------
+    target
+        The output STEP file.
+    items
+        The geometries and presentation metadata to write in one file.
+    unit
+        STEP file unit. Coordinates of the input geometries are in millimetres.
+        Supported values are `MM`, `CM`, `M`, `KM`, `UM`, `INCH`, `FT`, `MI`, `MIL`, and `UIN`.
+    schema
+        STEP schema. Supports `AP214CD`, `AP214DIS`, `AP214IS`, `AP242DIS`,
+        and `AP203`. The latter requires roots without colors or layers.
+    author
+        The file author.
+    name
+        The file name stored in the STEP header.
+    description
+        The file description.
+    organization
+        The file author's organization.
+
+    Raises
+    ------
+    TypeError
+        If an item has no native OCCT shape.
+    ValueError
+        If the input is empty, the unit or schema is unsupported, the schema
+        cannot represent the requested metadata, or the file cannot be written.
+
+    """
+    records = [(shape_from_geometry(item.geometry, "STEP"), item.name or "", item.color.rgb if item.color is not None else None, item.layer or "") for item in items]
+    if not records:
+        raise ValueError("A STEP file requires at least one item.")
+    try:
+        _occt.write_step_items(records, str(target), unit.upper(), schema.upper(), author or "", name or "", description or "", organization or "")
+    except RuntimeError as error:
+        raise ValueError("The STEP file could not be written: {}".format(target)) from error

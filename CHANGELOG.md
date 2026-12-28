@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the providers of the core `Brep.from_polygon`, a planar face with holes, and `Brep.distance_to_brep`, which need the next COMPAS release. The distance comes from a new `distance` binding of `BRepExtrema_DistShapeShape`.
 - Added COMPAS plugins for Breps from cones, closed planar curves and pipe sweeps, NURBS
   curves from arcs, and NURBS surfaces from cylinders, spheres and tori.
+- Added `STEPItem` and `write_step_items` for multi-part STEP exports with product names, surface colors, presentation layers, and explicit file units and schema.
 
 ### Changed
 

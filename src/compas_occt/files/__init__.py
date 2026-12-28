@@ -9,10 +9,12 @@ from .iges import IGESWriter
 from .iges import read_iges
 from .iges import write_iges
 from .step import STEPDocument
+from .step import STEPItem
 from .step import STEPReader
 from .step import STEPWriter
 from .step import read_step
 from .step import write_step
+from .step import write_step_items
 
 __all__ = [
     "BREPDocument",
@@ -22,6 +24,7 @@ __all__ = [
     "IGESReader",
     "IGESWriter",
     "STEPDocument",
+    "STEPItem",
     "STEPReader",
     "STEPWriter",
     "read_brep",
@@ -30,4 +33,5 @@ __all__ = [
     "write_brep",
     "write_iges",
     "write_step",
+    "write_step_items",
 ]
