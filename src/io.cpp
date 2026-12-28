@@ -11,6 +11,7 @@
 
 #include <TopoDS_Shape.hxx>
 #include <BRep_Builder.hxx>
+#include <BRepBuilderAPI_Copy.hxx>
 #include <BRepTools.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <STEPControl_Reader.hxx>
@@ -19,6 +20,7 @@
 #include <STEPControl_Controller.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
+#include <DESTEP_Parameters.hxx>
 #include <IGESControl_Reader.hxx>
 #include <IGESControl_Writer.hxx>
 #include <IGESControl_Controller.hxx>
@@ -27,6 +29,8 @@
 #include <IFSelect_ReturnStatus.hxx>
 #include <OSD.hxx>
 #include <Standard_Failure.hxx>
+#include <TopTools_MapOfShape.hxx>
+#include <Quantity_Color.hxx>
 #include <APIHeaderSection_MakeHeader.hxx>
 #include <HeaderSection_FileName.hxx>
 #include <HeaderSection_FileSchema.hxx>
@@ -36,7 +40,9 @@
 // XDE / XCAF: STEP with names + named-data attributes (cf. OCCT PR #634)
 #include <TDocStd_Document.hxx>
 #include <XCAFApp_Application.hxx>
+#include <XCAFDoc_ColorTool.hxx>
 #include <XCAFDoc_DocumentTool.hxx>
+#include <XCAFDoc_LayerTool.hxx>
 #include <XCAFDoc_ShapeTool.hxx>
 #include <TDataStd_Name.hxx>
 #include <TDataStd_NamedData.hxx>
@@ -138,6 +144,80 @@ static inline std::string ext_to_std(const TCollection_ExtendedString& e) {
 }
 static inline TCollection_ExtendedString to_ext(const std::string& s) {
     return TCollection_ExtendedString(s.c_str(), Standard_True);  // s is UTF-8
+}
+
+using StepWriteItem = std::tuple<Shape, std::string, std::optional<std::array<double, 3>>, std::string>;
+
+static void write_step_items(const std::vector<StepWriteItem>& items, const std::string& filepath, const std::string& unit,
+                             const std::string& schema, const std::string& author, const std::string& name,
+                             const std::string& description, const std::string& organization) {
+    static const std::map<std::string, UnitsMethods_LengthUnit> units{
+        {"MM", UnitsMethods_LengthUnit_Millimeter},
+        {"CM", UnitsMethods_LengthUnit_Centimeter},
+        {"M", UnitsMethods_LengthUnit_Meter},
+        {"KM", UnitsMethods_LengthUnit_Kilometer},
+        {"UM", UnitsMethods_LengthUnit_Micron},
+        {"INCH", UnitsMethods_LengthUnit_Inch},
+        {"FT", UnitsMethods_LengthUnit_Foot},
+        {"MI", UnitsMethods_LengthUnit_Mile},
+        {"MIL", UnitsMethods_LengthUnit_Mil},
+        {"UIN", UnitsMethods_LengthUnit_Microinch},
+    };
+    static const std::map<std::string, DESTEP_Parameters::WriteMode_StepSchema> schemas{
+        {"AP203", DESTEP_Parameters::WriteMode_StepSchema_AP203},
+        {"AP214CD", DESTEP_Parameters::WriteMode_StepSchema_AP214CD},
+        {"AP214DIS", DESTEP_Parameters::WriteMode_StepSchema_AP214DIS},
+        {"AP214IS", DESTEP_Parameters::WriteMode_StepSchema_AP214IS},
+        {"AP242DIS", DESTEP_Parameters::WriteMode_StepSchema_AP242DIS},
+    };
+    const auto unit_it = units.find(unit);
+    if (unit_it == units.end()) throw std::invalid_argument("Unsupported STEP file unit: " + unit);
+    const auto schema_it = schemas.find(schema);
+    if (schema_it == schemas.end()) throw std::invalid_argument("Unsupported STEP schema: " + schema);
+
+    STEPControl_Controller::Init();
+    try {
+        DESTEP_Parameters params;
+        params.WriteUnit = unit_it->second;
+        params.WriteSchema = schema_it->second;
+
+        opencascade::handle<TDocStd_Document> doc = new TDocStd_Document("MDTV-XCAF");
+        XCAFDoc_DocumentTool::Set(doc->Main());
+        XCAFDoc_DocumentTool::SetLengthUnit(doc, 1.0, UnitsMethods_LengthUnit_Millimeter);
+        const auto shape_tool = XCAFDoc_DocumentTool::ShapeTool(doc->Main());
+        const auto color_tool = XCAFDoc_DocumentTool::ColorTool(doc->Main());
+        const auto layer_tool = XCAFDoc_DocumentTool::LayerTool(doc->Main());
+        TopTools_MapOfShape transferred_shapes;
+        for (const auto& [shape, item_name, color, layer] : items) {
+            if (shape.shape.IsNull()) throw std::invalid_argument("A STEP item must contain a non-null shape.");
+            if (schema == "AP203" && (color || !layer.empty()))
+                throw std::invalid_argument("STEP AP203 cannot store surface colors or presentation layers.");
+            // Repeated native shapes need separate transfer identities to keep distinct root metadata.
+            const auto part = transferred_shapes.Add(shape.shape)
+                ? shape.shape
+                : BRepBuilderAPI_Copy(shape.shape, Standard_False).Shape();
+            const auto label = shape_tool->AddShape(part, Standard_False);
+            if (!item_name.empty()) TDataStd_Name::Set(label, to_ext(item_name));
+            if (color) {
+                const auto& rgb = *color;
+                color_tool->SetColor(label, Quantity_Color(rgb[0], rgb[1], rgb[2], Quantity_TOC_RGB), XCAFDoc_ColorSurf);
+            }
+            if (!layer.empty()) layer_tool->SetLayer(label, to_ext(layer));
+        }
+
+        STEPCAFControl_Writer writer;
+        if (!writer.Transfer(doc, params)) throw std::runtime_error("Failed to transfer document to STEP.");
+
+        // Keep the generated schema and update the existing header entities in place.
+        APIHeaderSection_MakeHeader header(writer.ChangeWriter().Model());
+        if (!name.empty()) header.SetName(new TCollection_HAsciiString(name.c_str()));
+        if (!author.empty()) header.SetAuthorValue(1, new TCollection_HAsciiString(author.c_str()));
+        if (!description.empty()) header.SetDescriptionValue(1, new TCollection_HAsciiString(description.c_str()));
+        if (!organization.empty()) header.SetOrganizationValue(1, new TCollection_HAsciiString(organization.c_str()));
+        if (writer.Write(filepath.c_str()) != IFSelect_RetDone) throw std::runtime_error("Failed to write STEP file.");
+    } catch (const Standard_Failure& e) {
+        throw std::runtime_error(std::string("STEP write failed: ") + e.GetMessageString());
+    }
 }
 
 static void write_step_with_attributes(const Shape& s, const std::string& filepath,
@@ -336,6 +416,8 @@ void register_io(nb::module_& m) {
     m.def("read_step_roots", &read_step_roots, "filepath"_a, gil());
     m.def("write_step_shapes", &write_step_shapes, "shapes"_a, "filepath"_a, "unit"_a = "MM", "name"_a = "",
           "author"_a = "", "organization"_a = "", "description"_a = "", gil());
+    m.def("write_step_items", &write_step_items, "items"_a, "filepath"_a, "unit"_a, "schema"_a, "author"_a,
+          "name"_a, "description"_a, "organization"_a, gil());
     m.def("read_iges", &read_iges, gil());
     m.def("read_iges_roots", &read_iges_roots, "filepath"_a, gil());
     m.def("write_iges_shapes", &write_iges_shapes, "shapes"_a, "filepath"_a, "unit"_a = "MM", "mode"_a = 0, gil());
